@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ArrowUpRight, Github, Mail, MessageCircle, Send } from "lucide-react";
+import { ArrowUpRight, CircleCheck, Github, Mail, MessageCircle, Send } from "lucide-react";
 import { Reveal, Slabs } from "@/components/Motion";
 import { profile } from "@/data/site";
 
@@ -18,12 +18,34 @@ export default function Contact() {
   const [trap, setTrap] = useState("");
   const openedAt = useRef(Date.now());
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (trap || Date.now() - openedAt.current < 3000) return;
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const [error, setError] = useState("");
+
+  const mailtoHref = () => {
     const subject = encodeURIComponent(`Portfolio enquiry from ${form.name}`);
     const body = encodeURIComponent(`${form.message}\n\nFrom: ${form.name} <${form.email}>`);
-    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
+    return `mailto:${profile.email}?subject=${subject}&body=${body}`;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (status === "sending") return;
+    setStatus("sending");
+    setError("");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...form, company: trap, elapsed: Date.now() - openedAt.current }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "The message could not be sent.");
+      setStatus("sent");
+      setForm({ name: "", email: "", message: "" });
+    } catch (err) {
+      setStatus("failed");
+      setError(err instanceof TypeError || err instanceof SyntaxError ? "The message could not be sent." : (err as Error).message);
+    }
   };
 
   return (
@@ -119,10 +141,25 @@ export default function Contact() {
                 placeholder="What are you building?"
               />
             </div>
-            <button type="submit" className="btn-ink w-full sm:w-auto">
-              <Send size={15} /> Send message
+            <button type="submit" disabled={status === "sending"} className="btn-ink w-full disabled:opacity-60 sm:w-auto">
+              <Send size={15} /> {status === "sending" ? "Sending…" : "Send message"}
             </button>
-            <p className="text-xs text-muted-foreground">Opens your email app with the message ready to send.</p>
+            <div aria-live="polite" className="text-sm">
+              {status === "sent" && (
+                <p className="flex items-center gap-2 font-medium text-primary">
+                  <CircleCheck size={16} /> Message sent. I'll reply to your email soon.
+                </p>
+              )}
+              {status === "failed" && (
+                <p className="text-destructive">
+                  {error}{" "}
+                  <a href={mailtoHref()} className="link font-medium text-ink">
+                    Send it from your email app instead
+                  </a>
+                  .
+                </p>
+              )}
+            </div>
           </form>
         </Reveal>
       </div>
