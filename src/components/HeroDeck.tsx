@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   motion,
   useMotionValue,
@@ -17,23 +17,39 @@ const cards = [
   { project: featured[2], pos: "left-[36%] top-[50%] w-[62%]", z: 150, drift: 90, float: 6 },
 ];
 
+/** True when the deck sits beside the headline rather than stacked under it. */
+function useSideBySide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1280px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
+
 function Card({
   card,
   index,
   scroll,
   still,
+  spread,
 }: {
   card: (typeof cards)[number];
   index: number;
   scroll: MotionValue<number>;
   still: boolean;
+  /** Whether the screens may drift apart on scroll. */
+  spread: boolean;
 }) {
   // The three screens pull apart as the page scrolls.
   const y = useTransform(scroll, [0, 700], [0, card.drift]);
   return (
     <motion.div
       className={`absolute ${card.pos}`}
-      style={{ y: still ? 0 : y, z: card.z, transformStyle: "preserve-3d" }}
+      style={{ y: still || !spread ? 0 : y, z: card.z, transformStyle: "preserve-3d" }}
     >
       <motion.div
         initial={{ opacity: 0, x: 140, y: 90, rotateZ: 10 }}
@@ -60,6 +76,8 @@ function Card({
 export default function HeroDeck() {
   const ref = useRef<HTMLDivElement>(null);
   const still = !!useReducedMotion();
+  // Stacked under the headline there is no room to spread: the screens would slide over the stats.
+  const spread = useSideBySide();
   const { scrollY } = useScroll();
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -84,7 +102,7 @@ export default function HeroDeck() {
       ref={ref}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className="mx-auto w-full max-w-2xl xl:max-w-none"
+      className="mx-auto hidden w-full max-w-2xl md:block xl:max-w-none"
       style={{ perspective: 1600 }}
     >
       <motion.div
@@ -92,7 +110,7 @@ export default function HeroDeck() {
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
       >
         {cards.map((card, i) => (
-          <Card key={card.project.name} card={card} index={i} scroll={scrollY} still={still} />
+          <Card key={card.project.name} card={card} index={i} scroll={scrollY} still={still} spread={spread} />
         ))}
         <motion.div
           className="absolute left-[4%] top-[70%]"
