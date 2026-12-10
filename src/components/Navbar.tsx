@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useScroll, useSpring } from "framer-motion";
 import { Download, Github, Menu, X } from "lucide-react";
 import Logo from "@/components/Logo";
 import { profile } from "@/data/site";
@@ -42,14 +42,47 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Drive the scroll ourselves. The browser's own smooth scroll is cancelled
+  // when the mobile menu closes on the same tap, which left the page where it was.
+  const scrolling = useRef<{ stop: () => void } | null>(null);
+  const goTo = (id: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    setOpen(false);
+    const el = document.getElementById(id);
+    if (!el) return;
+    const top = id === "top" ? 0 : el.getBoundingClientRect().top + window.scrollY - 64;
+    const jump = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
+    history.replaceState(null, "", id === "top" ? location.pathname : `#${id}`);
+    scrolling.current?.stop();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return jump(top);
+    const controls = animate(window.scrollY, top, {
+      duration: Math.min(1.1, 0.4 + Math.abs(top - window.scrollY) / 6000),
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: jump,
+      onComplete: cleanup,
+    });
+    // Let go the moment the visitor scrolls for themselves.
+    function cleanup() {
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+    }
+    function cancel() {
+      controls.stop();
+      cleanup();
+    }
+    window.addEventListener("wheel", cancel, { passive: true, once: true });
+    window.addEventListener("touchstart", cancel, { passive: true, once: true });
+    scrolling.current = controls;
+  };
+
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 bg-white/90 backdrop-blur transition-[border-color] duration-300 ${
-        scrolled || open ? "border-b border-border" : "border-b border-transparent"
-      }`}
+      className={`fixed inset-x-0 top-0 z-50 transition-[border-color] duration-300 ${
+        open ? "bg-white" : "bg-white/90 backdrop-blur"
+      } ${scrolled || open ? "border-b border-border" : "border-b border-transparent"}`}
     >
       <nav className="wrap flex h-16 items-center justify-between" aria-label="Main">
-        <a href="#top" className="flex items-center" aria-label="Collins Kiprotich, back to top">
+        <a href="#top" onClick={goTo("top")} className="flex items-center" aria-label="Collins Kiprotich, back to top">
           <Logo />
         </a>
 
@@ -58,6 +91,7 @@ export default function Navbar() {
             <a
               key={l.id}
               href={`#${l.id}`}
+              onClick={goTo(l.id)}
               className={`relative py-2 text-sm font-medium transition-colors ${
                 active === l.id ? "text-ink" : "text-muted-foreground hover:text-ink"
               }`}
@@ -109,18 +143,18 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+            animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "auto" } }}
+            exit={{ height: 0, opacity: 0, overflow: "hidden" }}
             transition={{ duration: 0.25 }}
-            className="overflow-hidden lg:hidden"
+            className="max-h-[calc(100dvh-4rem)] overflow-y-auto bg-white lg:hidden"
           >
             <div className="wrap flex flex-col pb-6">
               {links.map((l) => (
                 <a
                   key={l.id}
                   href={`#${l.id}`}
-                  onClick={() => setOpen(false)}
+                  onClick={goTo(l.id)}
                   className="border-b border-border py-4 font-heading text-xl font-semibold"
                 >
                   {l.label}
