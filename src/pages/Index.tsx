@@ -1,28 +1,24 @@
-import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { MotionConfig } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
-import About from "@/components/About";
-import TechStack from "@/components/TechStack";
 import Projects from "@/components/Projects";
+import Research from "@/components/Research";
 import Experience from "@/components/Experience";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 
-const Index = () => {
-  useScrollReveal();
-
-  return (
+const Index = () => (
+  <MotionConfig reducedMotion="user">
+    <Navbar />
     <main>
-      <Navbar />
       <Hero />
-      <About />
-      <TechStack />
+      <Research />
       <Projects />
       <Experience />
       <Contact />
-      <Footer />
     </main>
-  );
-};
+    <Footer />
+  </MotionConfig>
+);
 
 export default Index;

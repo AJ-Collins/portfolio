@@ -1,14 +1,5 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Everyone may crawl the whole site.
 User-agent: *
 Allow: /
+
+Sitemap: https://collo-iportfolio.netlify.app/sitemap.xml

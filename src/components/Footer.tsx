@@ -1,39 +1,24 @@
-import { Github, Mail } from "lucide-react";
-
-const footerLinks = [
-  { label: "About", id: "about" },
-  { label: "Projects", id: "projects" },
-  { label: "Experience", id: "experience" },
-  { label: "Contact", id: "contact" },
-];
+import { ArrowUp } from "lucide-react";
+import { LogoMark } from "@/components/Logo";
+import { profile } from "@/data/site";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border py-10">
-      <div className="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-6">
-        <div className="flex items-center gap-6">
-          <span className="font-heading font-bold text-sm">Collins Kiprotich</span>
-          <div className="flex gap-4">
-            {footerLinks.map((link) => (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </div>
-
+    <footer className="border-t border-border">
+      <div className="wrap flex flex-col gap-6 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <a href="https://github.com/AJ-Collins" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
-            <Github size={18} />
+          <LogoMark className="h-8 w-8" />
+          <span>
+            © {new Date().getFullYear()} {profile.name} · {profile.location}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <a href={profile.github} target="_blank" rel="noopener noreferrer" className="hover:text-ink">GitHub</a>
+          <a href={`mailto:${profile.email}`} className="hover:text-ink">Email</a>
+          <a href={profile.whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-ink">WhatsApp</a>
+          <a href="#top" className="inline-flex items-center gap-1.5 font-medium text-ink hover:text-primary">
+            Back to top <ArrowUp size={14} />
           </a>
-          <a href="mailto:kiprocolloaj254@gmail.com" className="text-muted-foreground hover:text-primary transition-colors">
-            <Mail size={18} />
-          </a>
-          <span className="text-xs text-muted-foreground">© {new Date().getFullYear()}</span>
         </div>
       </div>
     </footer>

@@ -1,60 +1,120 @@
-const timeline = [
-  {
-    type: "education",
-    title: "BSc Computer Science",
-    org: "Technical University of Mombasa",
-    period: "2019 — 2023",
-    description: "Graduated with a strong foundation in algorithms, data structures, software engineering, and AI.",
-  },
-  {
-    type: "work",
-    title: "Software Engineer (Freelance)",
-    org: "Self-Employed",
-    period: "2022 — Present",
-    description: "Building full-stack web and mobile applications for clients across East Africa and Germany. Specializing in Python, Node, React, Laravel, and Flutter.",
-  },
-  {
-    type: "work",
-    title: "Open Source Contributor",
-    org: "Various Projects",
-    period: "2021 — Present",
-    description: "Contributing to open source projects on GitHub. Active in developer communities and mentoring junior developers.",
-  },
-];
+import { useRef } from "react";
+import { motion, useScroll, useSpring } from "framer-motion";
+import { Reveal, SectionHeading, ease } from "@/components/Motion";
+import { experience, skills } from "@/data/site";
+
+function Timeline() {
+  const ref = useRef<HTMLOListElement>(null);
+  // The green line draws itself down the timeline as the list scrolls past.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 60%"] });
+  const scaleY = useSpring(scrollYProgress, { stiffness: 120, damping: 26 });
+
+  return (
+    <ol ref={ref} className="relative pl-8 sm:pl-12">
+      <span aria-hidden className="absolute bottom-0 left-[5px] top-2 w-0.5 bg-border" />
+      <motion.span
+        aria-hidden
+        style={{ scaleY }}
+        className="absolute bottom-0 left-[5px] top-2 w-0.5 origin-top bg-primary"
+      />
+      {experience.map((job) => (
+        <li key={job.title + job.org} className="relative pb-12 last:pb-0">
+          <motion.span
+            aria-hidden
+            initial={{ scale: 0 }}
+            whileInView={{ scale: 1 }}
+            viewport={{ once: true, margin: "0px 0px -35% 0px" }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            className="absolute -left-8 top-1.5 h-3 w-3 bg-gold ring-4 ring-white sm:-left-12"
+          />
+          <Reveal className="grid gap-3 lg:grid-cols-[16rem_1fr] lg:gap-12">
+            <div>
+              <p className="font-mono text-sm font-semibold uppercase tracking-[0.12em] text-primary">
+                {job.period || "Earlier"}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{job.place}</p>
+            </div>
+            <div>
+              <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">{job.title}</h3>
+              <p className="mt-1 text-lg font-semibold">{job.org}</p>
+              <ul className="mt-4 space-y-2 text-muted-foreground">
+                {job.points.map((pt) => (
+                  <li key={pt} className="flex gap-3 leading-relaxed">
+                    <span className="mt-[0.7em] h-1 w-1 shrink-0 bg-ink/60" />
+                    {pt}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const chipList = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
+const chip = {
+  hidden: { opacity: 0, scale: 0.7, y: 8 },
+  show: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease } },
+};
 
 export default function Experience() {
   return (
-    <section id="experience" className="py-24 border-t border-border">
-      <div className="container mx-auto px-4">
-        <div className="reveal">
-          <h2 className="text-3xl sm:text-4xl font-heading font-bold mb-2">Experience & Education</h2>
-          <div className="h-1 w-16 bg-primary mb-10 rounded-full" />
+    <>
+      <section id="experience" className="py-24 sm:py-32">
+        <div className="wrap">
+          <SectionHeading
+            label="Experience"
+            slabs={[
+              { text: "Where I've", tone: "paper" },
+              { text: "worked.", tone: "ink" },
+            ]}
+          >
+            Three years across fintech, university systems, research and client work.
+          </SectionHeading>
+          <Timeline />
         </div>
+      </section>
 
-        <div className="relative max-w-2xl">
-          {/* Vertical line */}
-          <div className="absolute left-4 top-2 bottom-2 w-px bg-border" />
-
-          <div className="space-y-10">
-            {timeline.map((item, i) => (
-              <div key={i} className="reveal relative pl-12">
-                {/* Dot */}
-                <div className="absolute left-2.5 top-1.5 h-3 w-3 rounded-full border-2 border-primary bg-background" />
-
-                <div className="flex items-center gap-3 mb-1">
-                  <span className="text-xs font-medium text-primary uppercase tracking-wider">
-                    {item.type === "education" ? "Education" : "Experience"}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{item.period}</span>
-                </div>
-                <h3 className="font-heading font-bold text-lg">{item.title}</h3>
-                <p className="text-sm text-muted-foreground mb-2">{item.org}</p>
-                <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
+      <section id="skills" className="border-t border-border bg-paper py-24 sm:py-32">
+        <div className="wrap">
+          <SectionHeading
+            label="Skills"
+            slabs={[
+              { text: "What I", tone: "ink" },
+              { text: "work with.", tone: "gold" },
+            ]}
+          />
+          <dl className="border-t border-ink">
+            {skills.map((s) => (
+              <div
+                key={s.group}
+                className="grid gap-3 border-b border-border py-5 md:grid-cols-[16rem_1fr] md:items-center md:gap-12"
+              >
+                <dt className="font-heading text-xl font-bold tracking-tight">{s.group}</dt>
+                <motion.dd
+                  variants={chipList}
+                  initial="hidden"
+                  whileInView="show"
+                  viewport={{ once: true, margin: "0px 0px -60px 0px" }}
+                  className="flex flex-wrap gap-2"
+                >
+                  {s.items.map((item) => (
+                    <motion.span
+                      key={item}
+                      variants={chip}
+                      className="rounded border border-ink/20 bg-white px-3.5 py-2 text-[0.95rem] font-medium"
+                    >
+                      {item}
+                    </motion.span>
+                  ))}
+                </motion.dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
